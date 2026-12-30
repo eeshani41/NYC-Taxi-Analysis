@@ -1,6 +1,6 @@
 # Full findings
 
-This is the detail behind the [README](README.md): the results for each question, how I cleaned the data, and what the numbers can't tell you.
+This is the detail behind the [README](README.md): the results for each question and how I cleaned the data.
 
 ## 1. Where cars pile up
 
