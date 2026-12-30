@@ -1,0 +1,10 @@
+input,low,middle,high,source
+vehicle_price,63000.0000,125000.0000,200000.0000,"Low: $38k base car + $25k hardware, before tariffs and final assembly (carnewschina.com). Middle and high: estimates in thenextweb.com, May 2026. Not confirmed by Waymo."
+resale_value,0.0000,0.0000,0.0000,Own assumption: no resale history for used robotaxis.
+lifetime_miles,300000.0000,215000.0000,186000.0000,"Low: own assumption. Middle: UT Austin SAEV study (TRB 2018). High: 300,000 km, Boesch et al. (ETH Zurich, 2018)."
+price_per_kwh,0.2200,0.3900,0.5200,"Low: EIA, NY commercial average, Oct 2026 (preliminary). Middle: NYC DOT fast chargers. High: NYPA fast chargers (nyc.gov/plugnyc)."
+kwh_per_mile,0.2900,0.3200,0.3600,"EPA combined ratings, 2026 Hyundai Ioniq 5 trims (energystar.gov)."
+maintenance_per_mile,0.0905,0.1007,0.1123,"AAA Your Driving Costs 2025, electric vehicles: medium sedan, average, pickup."
+cost_per_cleaning,10.0000,15.0000,20.0000,"Middle: 15 CHF, treated as about $15, Boesch et al. (2018). Low and high: own assumptions."
+trips_per_cleaning,40.0000,40.0000,20.0000,Low and middle: Boesch et al. (2018). High: own assumption.
+empty_share,0.1300,0.4400,0.4900,"Low: question 2 best case. Middle: Waymo California since mid-2025 (Findings, 2026). High: Waymo California, Sept 2026."

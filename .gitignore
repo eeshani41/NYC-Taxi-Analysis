@@ -1,0 +1,13 @@
+# Raw data stays local
+*.parquet
+*.csv
+*.duckdb
+*.duckdb.wal
+
+# Aggregated results are fine to share
+!output/*.csv
+
+# Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
