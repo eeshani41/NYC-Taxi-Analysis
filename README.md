@@ -12,7 +12,7 @@ A taxi earns money only with a passenger aboard, but it costs money on every mil
 | Where should empty cars go? | Mostly to the airports, plus short hops into Midtown and Penn Station. In a best case, this takes about 70,700 empty miles on a weekday. |
 | What would a robotaxi trip cost? | About **$1.54 per paid mile** in the middle case, ranging from $0.49 to $2.97. This is a partial cost. |
 
-**The link between them:** in the middle case, cutting empty miles from 44% of driving (Waymo's reported level in California) to the 13% best case found here would lower the cost by about $0.51 per paid mile, or a third.
+**The link between them:** in the middle case, cutting empty miles from 44% of driving (Waymo's reported level in California) to the 13% best case found here would lower the cost by up to about $0.51 per paid mile, or a third. That is an upper limit, because the two figures aren't measured the same way: Waymo's includes driving to pick up each rider, while the 13% counts only moves between zones.
 
 ## 1. Where cars pile up and run short
 
@@ -51,7 +51,7 @@ Every move: [q2_moves.csv](output/q2_moves.csv)
 | **Total** | **$0.49** | **$1.54** | **$2.97** |
 | Average 3.65-mile trip | $1.78 | $5.64 | $10.85 |
 
-Parts may not add up exactly because of rounding. The low and high cases set every input to its best or worst value at once, so they are outer limits.
+Parts may not add up exactly because of rounding. The low and high cases set every input to its best or worst value at once, so they are outer limits. The low case also uses the 13% figure, which leaves out driving to each pickup within a zone, so it is likely too low.
 
 **Excluded:** insurance, remote support, software, depots and financing. The total is not a full cost and should not be compared with a taxi fare to infer profit.
 
@@ -75,7 +75,7 @@ This took 4,366,094 raw rows down to 4,167,152 trips.
 - **There is no vehicle ID.** Individual cars can't be followed, so nothing here measures idle time per car.
 - **Drop-offs minus pickups is not unmet demand.** It shows where cars gather or drain, not riders who couldn't find one.
 - **Yellow taxis only.** The data doesn't cover the wider for-hire market.
-- **The empty-mile result is a best case.** It assumes demand is known in advance, moves finish within the hour, and parking is available for up to about 7,800 cars.
+- **The empty-mile result is a best case.** It leaves out the drive to each pickup within a zone. It also assumes demand is known in advance, moves finish within the hour, and parking is available for up to about 7,800 cars.
 - **Zone-to-zone miles may be slightly low,** by about 4% on busy routes and 8% where gaps were filled.
 - **Robotaxi costs are uncertain.** Waymo hasn't confirmed its vehicle cost, and its empty-mile figures are from California, not New York.
 
