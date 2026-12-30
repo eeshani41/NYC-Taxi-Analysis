@@ -20,16 +20,14 @@ The numbers for every zone and hour are in [q1_zone_hour_net.csv](output/q1_zone
 
 This one is an optimization problem: match spare cars to the zones that need them, cover as much of the need as possible, and drive the fewest miles doing it. For distances between zones, I used what taxis actually drove on real trips.
 
-I ran it two ways. In one, a spare car has to be used in the hour it shows up. In the other, it can park and wait until it's needed.
+I solved each hour separately. A spare car has to be used in the hour it shows up, so it can't park and wait for a busier hour.
 
 | | Need covered | Empty miles per day | Share of all miles |
 |---|---|---|---|
-| Weekday, no waiting | 86% | 77,200 | 14.1% |
-| Weekday, waiting allowed | 96% | 70,700 | 13.1% |
-| Weekend, no waiting | 88% | 75,800 | 12.2% |
-| Weekend, waiting allowed | 100% | 74,500 | 12.0% |
+| Weekday | 86% | 77,300 | 14% |
+| Weekend | 88% | 76,000 | 12% |
 
-Letting cars wait covers more of the need with less driving. The part of the weekday need that still isn't covered is almost all at JFK.
+On weekdays, 47% of the empty miles go to JFK and LaGuardia. Those two airports are also where about half of the uncovered need is, because some hours don't have enough spare cars in the whole city.
 
 Every move is in [q2_moves.csv](output/q2_moves.csv).
 
@@ -39,16 +37,16 @@ Every move is in [q2_moves.csv](output/q2_moves.csv).
 |---|---|---|---|
 | Vehicle | $0.24 | $1.04 | $2.11 |
 | Charging | $0.07 | $0.22 | $0.37 |
-| Maintenance and tires | $0.10 | $0.18 | $0.22 |
+| Maintenance and tires | $0.11 | $0.18 | $0.22 |
 | Cleaning | $0.07 | $0.10 | $0.27 |
 | **Total** | **$0.49** | **$1.54** | **$2.97** |
-| Average trip (3.65 miles) | $1.78 | $5.64 | $10.85 |
+| Average trip (3.65 miles) | $1.80 | $5.64 | $10.85 |
 
 (Some columns are off by a cent because of rounding.)
 
 This isn't the full cost. It doesn't include insurance, remote support, software, depots or financing, so please don't subtract it from a taxi fare and call the rest profit.
 
-The price of the car matters most, and empty miles come second. The middle case assumes 44% of miles are empty, which is about what Waymo has reported in California. Getting that down to the 13% from part 2 would save up to $0.51 per paid mile. A real fleet wouldn't save that much, because Waymo's number includes driving to pick up each rider and mine only counts moves between zones. The low case uses 13% too, so $0.49 is probably too low.
+The price of the car matters most, and empty miles come second. The middle case assumes 44% of miles are empty, which is about what Waymo has reported in California. Getting that down to the 14% from part 2 would save up to $0.50 per paid mile. A real fleet wouldn't save that much, because Waymo's number includes driving to pick up each rider and mine only counts moves between zones. The low case uses 14% too, so $0.49 is probably too low.
 
 The assumptions and where they came from are in [q3_assumptions.csv](output/q3_assumptions.csv). A few are my own guesses, and they're labeled that way.
 
@@ -67,6 +65,6 @@ The raw file has 4,366,094 rows and I kept 4,167,152. The main problems:
 - There's no vehicle ID in the data, so I can't follow a single car or say how long it sat idle.
 - A zone running short of cars isn't the same as people failing to get one. The data only shows trips that happened.
 - It's yellow taxis only, so no Uber or Lyft cars.
-- The empty miles in part 2 are a best case. The model knows the demand ahead of time, assumes each move is done within the hour, and lets up to about 7,800 cars park at once.
+- The empty miles in part 2 are a best case. The model knows the demand ahead of time and assumes each move is done within the hour. It also doesn't let cars wait for a later hour, which a real fleet could do to cover more of the need.
 - My distances probably run a little low, by about 4% on busy routes and 8% on ones where I had to fill gaps.
 - Nobody outside Waymo knows what its cars really cost, and California isn't New York.

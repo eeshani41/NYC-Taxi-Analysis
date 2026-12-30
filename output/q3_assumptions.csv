@@ -7,4 +7,4 @@ kwh_per_mile,0.2900,0.3200,0.3600,"EPA combined ratings, 2026 Hyundai Ioniq 5 tr
 maintenance_per_mile,0.0905,0.1007,0.1123,"AAA Your Driving Costs 2025, electric vehicles: medium sedan, average, pickup."
 cost_per_cleaning,10.0000,15.0000,20.0000,"Middle: 15 CHF, treated as about $15, Boesch et al. (2018). Low and high: own assumptions."
 trips_per_cleaning,40.0000,40.0000,20.0000,Low and middle: Boesch et al. (2018). High: own assumption.
-empty_share,0.1300,0.4400,0.4900,"Low: question 2 best case. Middle: Waymo California since mid-2025 (Findings, 2026). High: Waymo California, Sept 2026."
+empty_share,0.1400,0.4400,0.4900,"Low: question 2 result, 14% on a weekday. Middle: Waymo California since mid-2025 (Findings, 2026). High: Waymo California, Sept 2026."

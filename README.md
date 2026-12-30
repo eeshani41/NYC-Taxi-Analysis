@@ -8,7 +8,7 @@ A taxi only makes money with someone in the back seat, but it costs money every 
 
 2. **What's the least driving it would take to move empty cars where they're needed?**
 
-   About 70,700 empty miles on a typical weekday, which covers 96% of the need. 60% of those miles are just getting cars to the two airports.
+   About 77,300 empty miles on a typical weekday, which covers 86% of the need. Nearly half of those miles (47%) are just getting cars to the two airports.
 
 3. **What would a trip cost per mile if the taxi were a robotaxi?**
 

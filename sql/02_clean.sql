@@ -3,6 +3,7 @@
 -- name: build_trips_dedup
 -- One row per trip, October pickups only. When a trip was recorded more than
 -- once, keep the standard, non-refund row.
+-- row_number() numbers the copies of each trip 1, 2, 3... and QUALIFY keeps number 1.
 CREATE OR REPLACE TABLE trips_dedup AS
 SELECT VendorID AS vendor, tpep_pickup_datetime AS pickup_at, tpep_dropoff_datetime AS dropoff_at,
        PULocationID AS pu, DOLocationID AS dof, trip_distance AS miles, fare_amount AS fare,

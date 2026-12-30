@@ -2,6 +2,7 @@
 
 -- name: build_pair_miles
 -- Typical (median) recorded distance between each pair of zones.
+-- The median is the middle value, so a few odd trips don't affect it much.
 -- Trips in both directions are pooled, and meter blips (under 0.3 miles or
 -- 2 minutes) are ignored: on some airport and outer-borough pairs they
 -- outnumber real trips and made zones miles apart look adjacent.

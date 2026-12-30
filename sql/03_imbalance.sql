@@ -1,107 +1,112 @@
 -- Question 1: by zone and hour, where do drop-offs exceed pickups, and the reverse?
--- net = drop-offs minus pickups. Positive: cars accumulate. Negative: cars drain.
+-- net = drop-offs minus pickups. Above zero: cars pile up. Below zero: cars run short.
 
 -- name: build_events
--- Turn each trip into two events: a pickup in one zone and hour, and a drop-off
--- in another. Zones 264/265 are unknown or outside NYC, so they are left out.
+-- Turn each trip into two rows: one for its pickup and one for its drop-off.
+-- Zones 264 and 265 mean "unknown" and "outside NYC", so they are left out.
 CREATE OR REPLACE TABLE events AS
 SELECT pu AS zone_id, pickup_at::DATE AS day, hour(pickup_at) AS hr, 1 AS pickups, 0 AS dropoffs
-FROM trips_clean WHERE pu NOT IN (264, 265)
+FROM trips_clean
+WHERE pu NOT IN (264, 265)
 UNION ALL
 SELECT dof, dropoff_at::DATE, hour(dropoff_at), 0, 1
-FROM trips_clean WHERE dof NOT IN (264, 265);
+FROM trips_clean
+WHERE dof NOT IN (264, 265) AND dropoff_at < '2026-11-01';
+
+-- name: build_daily
+-- Count pickups and drop-offs for each zone, day and hour.
+CREATE OR REPLACE TABLE daily AS
+SELECT zone_id, day, hr, sum(pickups) AS pickups, sum(dropoffs) AS dropoffs,
+       sum(dropoffs) - sum(pickups) AS net,
+       dayofweek(day) IN (0, 6) AS is_weekend      -- 0 is Sunday, 6 is Saturday
+FROM events
+GROUP BY zone_id, day, hr;
 
 -- name: build_zone_hour
--- Average per day for every zone and clock hour. days_same_direction counts the
--- October days on which that zone-hour leaned the same way as its average.
+-- Average the days together. October 2026 had 31 days: 22 weekdays and 9 weekend days.
+-- Dividing by the number of days (not using avg) counts days with no trips as zero.
 CREATE OR REPLACE TABLE zone_hour AS
-WITH daily AS (
-  SELECT z.LocationID AS zone_id, d.day, h.hr,
-         coalesce(sum(e.pickups), 0) AS pickups, coalesce(sum(e.dropoffs), 0) AS dropoffs
-  FROM zones z
-  CROSS JOIN (SELECT unnest(generate_series(DATE '2026-10-01', DATE '2026-10-31', INTERVAL 1 DAY))::DATE AS day) d
-  CROSS JOIN range(24) h(hr)
-  LEFT JOIN events e ON e.zone_id = z.LocationID AND e.day = d.day AND e.hr = h.hr
-  WHERE z.LocationID NOT IN (264, 265)
-  GROUP BY ALL),
-avgs AS (
-  SELECT *, avg(dropoffs - pickups) OVER (PARTITION BY zone_id, hr) AS mean_net FROM daily)
-SELECT a.zone_id, z.Borough AS borough, z.Zone AS zone, a.hr,
-       avg(pickups) AS pickups, avg(dropoffs) AS dropoffs, avg(dropoffs - pickups) AS net,
-       avg(dropoffs - pickups) FILTER (isodow(day) <= 5) AS net_weekday,
-       avg(dropoffs - pickups) FILTER (isodow(day) >= 6) AS net_weekend,
-       count(*) FILTER (sign(dropoffs - pickups) = sign(mean_net) AND mean_net <> 0) AS days_same_direction
-FROM avgs a JOIN zones z ON z.LocationID = a.zone_id
-GROUP BY ALL;
+SELECT d.zone_id, z.Borough AS borough, z.Zone AS zone, d.hr,
+       sum(d.pickups) / 31 AS pickups,
+       sum(d.dropoffs) / 31 AS dropoffs,
+       sum(d.net) / 31 AS net,
+       sum(CASE WHEN is_weekend THEN 0 ELSE d.net END) / 22 AS net_weekday,
+       sum(CASE WHEN is_weekend THEN d.net ELSE 0 END) / 9 AS net_weekend
+FROM daily d
+JOIN zones z ON z.LocationID = d.zone_id
+GROUP BY d.zone_id, z.Borough, z.Zone, d.hr;
 
 -- name: check_totals
--- Every trip should be accounted for: counted, unknown zone, or after midnight on 1 Nov.
+-- Every trip should be counted, in an unknown zone, or dropped off after October.
 SELECT (SELECT count(*) FROM trips_clean) AS clean_trips,
-       round(31 * sum(pickups))::BIGINT AS pickups_counted,
+       (SELECT sum(pickups) FROM events) AS pickups_counted,
        (SELECT count(*) FROM trips_clean WHERE pu IN (264, 265)) AS pickups_unknown_zone,
-       round(31 * sum(dropoffs))::BIGINT AS dropoffs_counted,
+       (SELECT sum(dropoffs) FROM events) AS dropoffs_counted,
        (SELECT count(*) FROM trips_clean WHERE dof IN (264, 265)) AS dropoffs_unknown_zone,
-       (SELECT count(*) FROM trips_clean WHERE dof NOT IN (264, 265) AND dropoff_at >= '2026-11-01') AS dropoffs_nov,
-       count(*) AS zone_hours
-FROM zone_hour;
+       (SELECT count(*) FROM trips_clean WHERE dof NOT IN (264, 265) AND dropoff_at >= '2026-11-01') AS dropoffs_after_october;
 
--- name: accumulate
--- Zone-hours where cars pile up most.
+-- name: pile_up
+-- The 20 zones and hours where cars pile up most.
 SELECT zone, borough, hr, round(pickups) AS pickups, round(dropoffs) AS dropoffs, round(net) AS net,
-       round(net_weekday) AS weekday, round(net_weekend) AS weekend, days_same_direction AS days
-FROM zone_hour ORDER BY zone_hour.net DESC LIMIT 20;
+       round(net_weekday) AS weekday, round(net_weekend) AS weekend
+FROM zone_hour
+ORDER BY zone_hour.net DESC
+LIMIT 20;
 
--- name: drain
--- Zone-hours where cars drain most.
+-- name: run_short
+-- The 20 zones and hours where cars run shortest.
 SELECT zone, borough, hr, round(pickups) AS pickups, round(dropoffs) AS dropoffs, round(net) AS net,
-       round(net_weekday) AS weekday, round(net_weekend) AS weekend, days_same_direction AS days
-FROM zone_hour ORDER BY zone_hour.net LIMIT 20;
+       round(net_weekday) AS weekday, round(net_weekend) AS weekend
+FROM zone_hour
+ORDER BY zone_hour.net
+LIMIT 20;
 
--- name: zones_daily
--- Largest whole-day gains and losses by zone.
-WITH z AS (SELECT zone_id, zone, borough, sum(pickups) AS pickups, sum(dropoffs) AS dropoffs, sum(net) AS net,
-                  sum(net) FILTER (net > 0) AS gain_hours, sum(net) FILTER (net < 0) AS drain_hours
-           FROM zone_hour GROUP BY ALL)
-SELECT zone, borough, round(pickups) AS pickups, round(dropoffs) AS dropoffs, round(net) AS net,
-       round(gain_hours) AS gain_hours, round(drain_hours) AS drain_hours
-FROM z QUALIFY row_number() OVER (ORDER BY z.net) <= 12 OR row_number() OVER (ORDER BY z.net DESC) <= 12
-ORDER BY z.net;
-
--- name: flippers
--- Zones that swing most between draining and accumulating within a day.
-SELECT zone, borough, arg_min(hr, net) AS worst_drain_hr, round(min(net)) AS drain,
-       arg_max(hr, net) AS worst_pileup_hr, round(max(net)) AS pileup
-FROM zone_hour GROUP BY ALL HAVING min(net) < -10 AND max(net) > 10
-ORDER BY least(-min(net), max(net)) DESC LIMIT 12;
-
--- name: boroughs
--- Net by borough and hour.
-PIVOT (SELECT hr, borough, net FROM zone_hour) ON borough USING round(sum(net)) ORDER BY hr;
-
--- name: vendor7_test
--- Put vendor 7 back, estimating its drop-off time from the typical duration of
--- other trips between the same zones, and see how much the answer moves.
-WITH typical AS (SELECT pu, dof, median(minutes) AS m FROM trips_clean GROUP BY ALL),
-v7 AS (SELECT t.pu, t.dof, t.pickup_at, t.pickup_at + to_seconds(60 * coalesce(m, 15)) AS dropoff_at
-       FROM trips_dedup t LEFT JOIN typical USING (pu, dof) WHERE vendor = 7),
-delta AS (SELECT zone_id, hr, sum(n) / 31.0 AS d FROM (
-            SELECT pu AS zone_id, hour(pickup_at) AS hr, -1 AS n FROM v7
-            UNION ALL SELECT dof, hour(dropoff_at), 1 FROM v7) GROUP BY ALL)
-SELECT corr(net, net + coalesce(d, 0)) AS correlation,
-       round(max(abs(coalesce(d, 0))), 1) AS largest_change,
-       count(*) FILTER (abs(net) >= 5) AS zone_hours_over_5,
-       count(*) FILTER (abs(net) >= 5 AND sign(net) <> sign(net + coalesce(d, 0))) AS of_those_direction_flipped
-FROM zone_hour LEFT JOIN delta USING (zone_id, hr);
+-- name: whole_day
+-- Add up all 24 hours to see which zones run shortest over a full day.
+SELECT zone, borough, round(sum(pickups)) AS total_pickups, round(sum(dropoffs)) AS total_dropoffs,
+       round(sum(net)) AS total_net
+FROM zone_hour
+GROUP BY zone_id, zone, borough
+ORDER BY total_net
+LIMIT 12;
 
 -- name: consistency
--- How dependable the direction is, by size of the imbalance.
-SELECT CASE WHEN abs(net) >= 50 THEN '50+' WHEN abs(net) >= 20 THEN '20-50' WHEN abs(net) >= 5 THEN '5-20' ELSE 'under 5' END AS size,
-       count(*) AS zone_hours, count(*) FILTER (net > 0) AS accumulating, count(*) FILTER (net < 0) AS draining,
-       round(avg(days_same_direction), 1) AS avg_days_of_31
-FROM zone_hour GROUP BY 1 ORDER BY min(abs(net)) DESC;
+-- For the biggest gaps (50 or more cars), on how many of the 31 days did the
+-- zone lean the same way as its average?
+WITH same_way AS (
+  SELECT d.zone_id, d.hr, count(*) AS days
+  FROM daily d
+  JOIN zone_hour a ON a.zone_id = d.zone_id AND a.hr = d.hr
+  WHERE abs(a.net) >= 50 AND sign(d.net) = sign(a.net)
+  GROUP BY d.zone_id, d.hr)
+SELECT count(*) AS big_gaps, round(avg(days), 1) AS average_days_same_way
+FROM same_way;
+
+-- name: vendor7_test
+-- Vendor 7 was removed because it has no real drop-off time. Put it back using
+-- the typical trip length between the same zones, and see if the answer changes.
+WITH typical AS (
+  SELECT pu, dof, median(minutes) AS typical_minutes FROM trips_clean GROUP BY pu, dof),
+vendor7 AS (
+  SELECT t.pu, t.dof, t.pickup_at,
+         t.pickup_at + to_minutes(coalesce(typical_minutes, 15)::BIGINT) AS dropoff_at
+  FROM trips_dedup t
+  LEFT JOIN typical USING (pu, dof)
+  WHERE vendor = 7),
+vendor7_events AS (
+  SELECT pu AS zone_id, hour(pickup_at) AS hr, -1 AS net FROM vendor7
+  UNION ALL
+  SELECT dof, hour(dropoff_at), 1 FROM vendor7),
+change AS (
+  SELECT zone_id, hr, sum(net) / 31 AS change_in_net FROM vendor7_events GROUP BY zone_id, hr)
+SELECT round(max(abs(change_in_net)), 1) AS largest_change,
+       count(*) FILTER (abs(net) >= 5 AND sign(net) <> sign(net + change_in_net)) AS directions_flipped
+FROM zone_hour
+JOIN change USING (zone_id, hr);
 
 -- name: export
--- Save the full aggregated table (no raw trips) for the project.
+-- Save the averages for every zone and hour.
 COPY (SELECT zone_id, borough, zone, hr AS hour, round(pickups, 2) AS pickups, round(dropoffs, 2) AS dropoffs,
-             round(net, 2) AS net, round(net_weekday, 2) AS net_weekday, round(net_weekend, 2) AS net_weekend, days_same_direction
-      FROM zone_hour ORDER BY zone_id, hr) TO 'output/q1_zone_hour_net.csv' (HEADER);
+             round(net, 2) AS net, round(net_weekday, 2) AS net_weekday, round(net_weekend, 2) AS net_weekend
+      FROM zone_hour
+      ORDER BY zone_id, hr) TO 'output/q1_zone_hour_net.csv' (HEADER);
