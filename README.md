@@ -1,6 +1,6 @@
 # Where should empty taxis go, and what would a robotaxi trip cost?
 
-An analysis of 4.2 million New York yellow taxi trips from October 2026, using SQL (DuckDB) and Python.
+An analysis of 4.2 million New York yellow taxi trips from October 2026, using SQL (DuckDB) and Python. The data comes from the [NYC Taxi and Limousine Commission](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).
 
 A taxi earns money only with a passenger aboard, but it costs money on every mile. This project finds where cars end up in the wrong place, works out the fewest empty miles needed to fix it, and estimates what those miles would cost a robotaxi operator.
 
@@ -78,29 +78,6 @@ This took 4,366,094 raw rows down to 4,167,152 trips.
 - **The empty-mile result is a best case.** It assumes demand is known in advance, moves finish within the hour, and parking is available for up to about 7,800 cars.
 - **Zone-to-zone miles may be slightly low,** by about 4% on busy routes and 8% where gaps were filled.
 - **Robotaxi costs are uncertain.** Waymo hasn't confirmed its vehicle cost, and its empty-mile figures are from California, not New York.
-
-## Run it yourself
-
-The raw data is not included. Download these from the [NYC TLC trip record page](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) into the project folder:
-
-- `yellow_tripdata_2026-10.parquet`
-- `taxi_zone_lookup.csv`
-
-Then, in PowerShell with Python 3.14:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe run_sql.py sql/02_clean.sql
-.\.venv\Scripts\python.exe run_sql.py sql/03_imbalance.sql
-.\.venv\Scripts\python.exe run_sql.py sql/04_distances.sql
-.\.venv\Scripts\python.exe rebalance.py
-.\.venv\Scripts\python.exe run_sql.py sql/05_moves.sql
-.\.venv\Scripts\python.exe run_sql.py sql/06_cost.sql
-.\.venv\Scripts\python.exe make_chart.py
-```
-
-The steps must run in this order. To see the data checks, run `sql/01_profile.sql` and `sql/01b_followup.sql` the same way.
 
 ## Files
 
