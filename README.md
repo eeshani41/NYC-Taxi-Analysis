@@ -6,7 +6,7 @@ A taxi only makes money with someone in the back seat, but it costs money every 
 
    The airports run out. JFK and LaGuardia together have about 5,900 more pickups than drop-offs every day. Midtown fills up with cars in the morning and empties out in the evening.
 
-2. **What's the least driving it would take to move empty cars where they're needed?**
+2. **What's the least driving it would take to move empty cars where they're needed within the same hour?**
 
    About 77,300 empty miles on a typical weekday, which covers 86% of the need. Nearly half of those miles (47%) are just getting cars to the two airports.
 
@@ -18,7 +18,7 @@ A taxi only makes money with someone in the back seat, but it costs money every 
 
 The full results, the method and the data cleaning are in [FINDINGS.md](FINDINGS.md).
 
-**Note:** The empty miles are a best case, because the model knows the demand ahead of time. The robotaxi cost is only part of the real cost: it leaves out insurance, remote support, software, depots and financing. And the data only shows trips that happened, so it can't say how many people failed to get a cab.
+**Note:** The model knows the demand ahead of time, which a real fleet wouldn't. But it also doesn't let cars wait for a later hour, which could cover more with fewer miles. The robotaxi cost is only part of the real cost: it leaves out insurance, remote support, software, depots and financing. And the data only shows trips that happened, so it can't say how many people failed to get a cab.
 
 ## What's in here
 

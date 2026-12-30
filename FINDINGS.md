@@ -65,6 +65,6 @@ The raw file has 4,366,094 rows and I kept 4,167,152. The main problems:
 - There's no vehicle ID in the data, so I can't follow a single car or say how long it sat idle.
 - A zone running short of cars isn't the same as people failing to get one. The data only shows trips that happened.
 - It's yellow taxis only, so no Uber or Lyft cars.
-- The empty miles in part 2 are a best case. The model knows the demand ahead of time and assumes each move is done within the hour. It also doesn't let cars wait for a later hour, which a real fleet could do to cover more of the need.
+- The empty miles in part 2 aren't a true minimum. The model knows the demand ahead of time, which a real fleet wouldn't. But it also doesn't let cars wait for a later hour, which could cover more with fewer miles. It also assumes every move is finished within the hour.
 - My distances probably run a little low, by about 4% on busy routes and 8% on ones where I had to fill gaps.
 - Nobody outside Waymo knows what its cars really cost, and California isn't New York.
