@@ -1,6 +1,6 @@
 # NYC taxis: where the empty cars should go
 
-A taxi only makes money with someone in the back seat, but it costs money every mile it moves. I used a month of New York yellow taxi trips (October 2026, about 4.2 million after cleaning) to look at 3 things:
+A taxi only makes money with a passenger in it, but it costs money every mile it moves. I used a month of New York yellow taxi trips (October 2026, about 4.2 million after cleaning) to look at 3 things:
 
 1. **Which parts of the city collect cars, and which run out?**
 
